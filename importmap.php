@@ -12,14 +12,13 @@
  * The "importmap:require" command can be used to add new entries to this file.
  */
 return [
-    return [
-        'app' => [
-            'path' => './assets/app.js',
-            'entrypoint' => true,
-        ],
-        'fichiers' => [
-            'path' => './assets/fichiers.js',
-            'entrypoint' => true,
-        ],
-    ];
+    'app' => [
+        'path' => './assets/app.js',
+        'entrypoint' => true,
+    ],
+    'fichiers' => [
+        'path' => './assets/js/fichiers.js',
+        'entrypoint' => true,
+    ],
 ];
+

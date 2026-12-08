@@ -8,6 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ app.request.basePath }}/favicon.svg">
     <link rel="stylesheet" href="{{ app.request.basePath }}/styles/bootstrap.min.css">
     <link rel="stylesheet" href="{{ app.request.basePath }}/styles/app.css">
+    {{ importmap('app') }}
 </head>
 <body>
 {% set currentRoute = app.request.attributes.get('_route') %}

@@ -1,4 +1,7 @@
 {% extends 'base.html.twig' %}
+{% block importmap %}
+    {{ importmap(['app', 'fichiers']) }}
+{% endblock %}
 {% block title %}Mon profil · ShareE6{% endblock %}
 {% block body %}
 <h1>Mon profil</h1>

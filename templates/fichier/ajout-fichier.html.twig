@@ -1,4 +1,7 @@
 {% extends 'base.html.twig' %}
+{% block importmap %}
+    {{ importmap(['app', 'fichiers']) }}
+{% endblock %}
 {% block title %}Déposer un fichier · ShareE6{% endblock %}
 {% block body %}
 <a class="back-link" href="{{ path('app_liste_fichiers') }}">Retour aux fichiers</a>

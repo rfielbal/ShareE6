@@ -22,7 +22,11 @@ class FichierType extends ClassementFichierType
                 'label' => 'Fichier à déposer',
                 // Le contrôleur déplace le document sur le disque et renseigne ses métadonnées dans Fichier.
                 'mapped' => false,
-                'attr' => ['accept' => '.pdf,.png,.jpg,.jpeg'],
+                'attr' => [
+                    'accept' => '.pdf,.png,.jpg,.jpeg',
+                    'data-validate' => 'fichier',
+                    'aria-describedby' => 'messageFichier',
+                ],
                 'constraints' => [
                     new NotBlank(message: 'Sélectionnez un fichier.'),
                     new File(
@@ -36,6 +40,7 @@ class FichierType extends ClassementFichierType
             ->add('user', EntityType::class, [
                 'class' => User::class,
                 'label' => 'Propriétaire',
+                'attr' => ['data-validate' => 'user'],
                 'placeholder' => 'Choisissez un utilisateur',
                 'choice_label' => function (User $user) {
                     return $user->getNom().' '.$user->getPrenom();

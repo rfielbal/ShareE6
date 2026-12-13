@@ -139,6 +139,86 @@ final class FichierTest extends WebTestCase
         self::assertFileDoesNotExist($chemin.'.suppression');
     }
 
+    #[TestDox('Un ami choisi peut télécharger le fichier sans le modifier ni le repartager')]
+    public function testPartageEnLectureSeule(): void
+    {
+        $ami = $this->partagerAvecNolan();
+        $url = '/fichiers/'.$this->fichierDepose()->getId();
+        $this->client->loginUser($ami);
+        $this->client->request('GET', '/fichiers');
+        self::assertSelectorTextContains('h2', 'Partagés avec moi');
+        self::assertSelectorTextContains('.file-name', 'cours.pdf');
+        $this->client->request('GET', $url.'/telecharger');
+        self::assertResponseIsSuccessful();
+        foreach (['classement', 'supprimer', 'partager'] as $action) {
+            $this->client->request('GET', $url.'/'.$action);
+            self::assertResponseStatusCodeSame(403);
+        }
+    }
+
+    #[TestDox('Décocher un ami retire son accès au fichier')]
+    public function testRetirerPartage(): void
+    {
+        $ami = $this->partagerAvecNolan();
+        $url = '/fichiers/'.$this->fichierDepose()->getId();
+        $page = $this->client->request('GET', $url.'/partager');
+        $form = $page->selectButton('Enregistrer le partage')->form();
+        $form['partage_fichier[destinataires]'][0]->untick();
+        $this->client->submit($form);
+        self::assertResponseRedirects('/fichiers');
+        $this->client->loginUser($ami);
+        $this->client->request('GET', $url.'/telecharger');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    #[TestDox('Retirer un ami supprime ses droits sur les fichiers partagés')]
+    public function testFinAmitie(): void
+    {
+        $ami = $this->partagerAvecNolan();
+        $url = '/fichiers/'.$this->fichierDepose()->getId();
+        $this->client->loginUser($ami);
+        $this->client->request('GET', '/amis');
+        $this->client->submitForm('Retirer cet ami');
+        self::assertResponseRedirects('/amis', 303);
+        self::assertCount(0, $this->fichierDepose()->getDestinataires());
+        $this->client->request('GET', $url.'/telecharger');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    #[TestDox('Un membre hors de la liste d’amis ne peut pas recevoir le fichier')]
+    public function testDestinataireHorsListe(): void
+    {
+        $this->partagerAvecNolan();
+        $autre = $this->creerMembre('eric');
+        $url = '/fichiers/'.$this->fichierDepose()->getId();
+        $page = $this->client->request('GET', $url.'/partager');
+        $form = $page->selectButton('Enregistrer le partage')->form();
+        $valeurs = $form->getPhpValues();
+        $valeurs['partage_fichier']['destinataires'] = [$autre->getId()];
+        $this->client->request('POST', $url.'/partager', $valeurs);
+        self::assertSelectorExists('.invalid-feedback');
+        $this->client->loginUser($autre);
+        $this->client->request('GET', $url.'/telecharger');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    private function partagerAvecNolan(): User
+    {
+        $ami = $this->creerMembre('nolan');
+        $this->proprietaire->addDemander($ami);
+        $ami->accepterDemande($this->proprietaire);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->deposerPdf(1_000);
+        $page = $this->client->request('GET', '/fichiers/'.$this->fichierDepose()->getId().'/partager');
+        $form = $page->selectButton('Enregistrer le partage')->form();
+        $form['partage_fichier[destinataires]'][0]->tick();
+        $this->client->submit($form);
+        self::assertResponseRedirects('/fichiers');
+
+        return $ami;
+    }
+
     private function deposerPdf(int $taille): void
     {
         $pdf = require __DIR__.'/../Fixtures/page-blanche.php';

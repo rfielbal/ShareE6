@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+{% block title %}Partager un fichier · ShareE6{% endblock %}
+{% block body %}
+<a class="back-link" href="{{ path('app_liste_fichiers') }}">Retour aux fichiers</a>
+<section class="card form-panel">
+    <h1>Partager un fichier</h1>
+    <p class="file-name">{{ fichier.nomOriginal }}</p>
+    {% if form.destinataires|length or fichier.destinataires|length %}
+        <p>Les amis cochés pourront télécharger ce fichier. Décochez un nom pour retirer l’accès.</p>
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.destinataires) }}
+            {{ form_widget(form.enregistrer) }}
+        {{ form_end(form) }}
+    {% else %}
+        <p>Ajoutez un ami pour partager ce fichier. Après acceptation de l’invitation, vous pourrez le sélectionner ici.</p>
+        <a class="btn" href="{{ path('app_amis') }}">Mes amis</a>
+    {% endif %}
+</section>
+{% endblock %}

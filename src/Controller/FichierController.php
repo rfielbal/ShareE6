@@ -6,6 +6,7 @@ use App\Entity\Fichier;
 use App\Form\ClassementFichierType;
 use App\Form\FichierType;
 use App\Form\FichierUserType;
+use App\Form\PartageFichierType;
 use App\Repository\FichierRepository;
 use App\Repository\ScategorieRepository;
 use App\Repository\UserRepository;
@@ -27,6 +28,7 @@ class FichierController extends AbstractController
         $administrateur = $this->isGranted('ROLE_ADMIN');
         return $this->render('fichier/liste-fichiers.html.twig', [
             'fichiers' => $repository->trouverParProprietaire($administrateur ? null : $this->getUser()),
+            'partages' => $administrateur ? [] : $repository->trouverPartagesAvec($this->getUser()),
             'titre' => $administrateur ? 'Tous les fichiers' : 'Mes fichiers',
         ]);
     }
@@ -117,10 +119,51 @@ class FichierController extends AbstractController
         ]);
     }
 
+    #[Route('/fichiers/{id}/partager', name: 'app_partager_fichier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function partagerFichier(Fichier $fichier, Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+        if ($fichier->getUser() !== $this->getUser()) {
+            throw $this->createAccessDeniedException();
+        }
+
+        // Une suppression d’amitié attend la fin de l’enregistrement des destinataires.
+        if ($request->isMethod('POST')) {
+            return $em->getConnection()->transactional(function () use ($fichier, $request, $em) {
+                $em->lock($fichier->getUser(), \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+                return $this->formulairePartage($fichier, $request, $em);
+            });
+        }
+
+        return $this->formulairePartage($fichier, $request, $em);
+    }
+
+    private function formulairePartage(Fichier $fichier, Request $request, EntityManagerInterface $em): Response
+    {
+        $form = $this->createForm(PartageFichierType::class, $fichier, [
+            'csrf_token_id' => 'partage-'.$fichier->getId(),
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $em->flush();
+            $this->addFlash('success', 'Le partage du fichier a été mis à jour.');
+            return $this->redirectToRoute('app_liste_fichiers');
+        }
+
+        return $this->render('fichier/partager.html.twig', [
+            'form' => $form->createView(), 'fichier' => $fichier,
+        ]);
+    }
+
     #[Route('/fichiers/{id}/telecharger', name: 'app_telechargement_fichier', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function telechargerFichier(Fichier $fichier): Response
     {
-        $this->verifierAcces($fichier);
+        $this->denyAccessUnlessGranted('ROLE_USER');
+        // Le partage autorise uniquement la lecture du fichier.
+        if (!$fichier->estPartageAvec($this->getUser())) {
+            $this->verifierAcces($fichier);
+        }
         $chemin = $this->getParameter('file_directory').'/'.$fichier->getNomServeur();
         if (!is_file($chemin)) {
             throw $this->createNotFoundException('Le fichier est introuvable sur le serveur.');

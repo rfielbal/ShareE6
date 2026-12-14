@@ -44,9 +44,28 @@ class Fichier
     #[ORM\ManyToMany(targetEntity: Scategorie::class, inversedBy: 'fichiers')]
     private Collection $scategories;
 
+    /** @var Collection<int, User> Amis autorisés à télécharger le document. */
+    #[ORM\ManyToMany(targetEntity: User::class)]
+    #[ORM\JoinTable(name: 'user_fichier')]
+    #[ORM\JoinColumn(name: 'fichier_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'user_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private Collection $destinataires;
+
     public function __construct()
     {
         $this->scategories = new ArrayCollection();
+        $this->destinataires = new ArrayCollection();
+    }
+
+    /** @return Collection<int, User> */
+    public function getDestinataires(): Collection
+    {
+        return $this->destinataires;
+    }
+
+    public function estPartageAvec(User $membre): bool
+    {
+        return $this->user->estAmiAvec($membre) && $this->destinataires->contains($membre);
     }
 
     public function getId(): ?int

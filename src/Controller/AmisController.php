@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Form\AjoutAmiType;
+use App\Repository\FichierRepository;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -38,7 +39,15 @@ final class AmisController extends AbstractController
     }
 
     #[Route('/amis/{id}/{action}', name: 'app_amis_action', requirements: ['id' => '\d+', 'action' => 'accepter|refuser|annuler|supprimer'], methods: ['POST'])]
-    public function action(Request $request, int $id, string $action, #[CurrentUser] User $user, UserRepository $users, EntityManagerInterface $em): Response
+    public function action(
+        Request $request,
+        int $id,
+        string $action,
+        #[CurrentUser] User $user,
+        UserRepository $users,
+        FichierRepository $fichiers,
+        EntityManagerInterface $em,
+    ): Response
     {
         if (!$this->isCsrfTokenValid('ami-'.$action.'-'.$id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Jeton de sécurité invalide.');
@@ -54,7 +63,7 @@ final class AmisController extends AbstractController
             'annuler' => 'Invitation annulée.',
             'supprimer' => 'Ami retiré de votre liste.',
         ];
-        $this->modifierRelation($em, $user, $ami, function () use ($action, $user, $ami): void {
+        $this->modifierRelation($em, $user, $ami, function () use ($action, $user, $ami, $fichiers): void {
             // Toujours partir de l'utilisateur connecté : aucun identifiant d'expéditeur fourni par le client.
             $autorise = match ($action) {
                 'accepter', 'refuser' => $user->getUsersDemande()->contains($ami),
@@ -63,6 +72,9 @@ final class AmisController extends AbstractController
             };
             if (!$autorise) {
                 throw new \DomainException('Cette relation n’existe plus ou ne vous concerne pas.');
+            }
+            if ($action === 'supprimer') {
+                $fichiers->retirerPartagesEntre($user, $ami);
             }
             match ($action) {
                 'accepter' => $user->accepterDemande($ami),

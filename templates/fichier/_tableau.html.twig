@@ -10,8 +10,13 @@
         <td>{% for sc in fichier.scategories %}<span class="classification-tag">{{ sc.categorie.libelle }} / {{ sc.libelle }}</span>{% else %}<span class="muted">Sans classement</span>{% endfor %}</td>
         <td><div class="actions file-actions">
             <a class="btn secondary" href="{{ path('app_telechargement_fichier', {id: fichier.id}) }}">Télécharger<span class="visually-hidden"> {{ fichier.nomOriginal }}</span></a>
-            <a class="btn secondary" href="{{ path('app_modifier_classement', {id: fichier.id}) }}">Classer<span class="visually-hidden"> {{ fichier.nomOriginal }}</span></a>
-            <a class="btn danger" href="{{ path('app_supprimer_fichier', {id: fichier.id}) }}">Supprimer<span class="visually-hidden"> {{ fichier.nomOriginal }}</span></a>
+            {% if fichier.user.id == app.user.id %}
+                <a class="btn secondary" href="{{ path('app_partager_fichier', {id: fichier.id}) }}">Partager<span class="visually-hidden"> {{ fichier.nomOriginal }}</span></a>
+            {% endif %}
+            {% if not lectureSeule|default(false) %}
+                <a class="btn secondary" href="{{ path('app_modifier_classement', {id: fichier.id}) }}">Classer<span class="visually-hidden"> {{ fichier.nomOriginal }}</span></a>
+                <a class="btn danger" href="{{ path('app_supprimer_fichier', {id: fichier.id}) }}">Supprimer<span class="visually-hidden"> {{ fichier.nomOriginal }}</span></a>
+            {% endif %}
         </div></td>
     </tr>
     {% endfor %}</tbody>

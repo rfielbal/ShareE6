@@ -34,4 +34,30 @@ class FichierRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
+    public function trouverPartagesAvec(User $membre): array
+    {
+        return $this->createQueryBuilder('f')
+            ->join('f.user', 'u')->addSelect('u')
+            ->where(':membre MEMBER OF f.destinataires')
+            ->andWhere(':membre MEMBER OF u.accepter')
+            ->setParameter('membre', $membre)
+            ->orderBy('f.dateEnvoi', 'DESC')
+            ->getQuery()->getResult();
+    }
+
+    // Une nouvelle invitation ne doit pas rétablir les anciens partages.
+    public function retirerPartagesEntre(User $membre, User $ami): void
+    {
+        $fichiers = $this->createQueryBuilder('f')
+            ->where('f.user = :membre AND :ami MEMBER OF f.destinataires')
+            ->orWhere('f.user = :ami AND :membre MEMBER OF f.destinataires')
+            ->setParameter('membre', $membre)
+            ->setParameter('ami', $ami)
+            ->getQuery()->getResult();
+
+        foreach ($fichiers as $fichier) {
+            $destinataire = $fichier->getUser() === $membre ? $ami : $membre;
+            $fichier->getDestinataires()->removeElement($destinataire);
+        }
+    }
 }

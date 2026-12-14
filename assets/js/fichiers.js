@@ -16,13 +16,22 @@ document.querySelectorAll('[data-profile-validation]').forEach(form => {
         fields.forEach(field => {
             const fieldName = field.dataset.validate;
             const pattern = patterns[fieldName];
-            const file = field.files?.[0];
-            const value = file ? file.name : field.value.trim();
-            const isValid = pattern && value !== '' && pattern.test(value);
-            let error = isValid ? '' : 'Vérifiez la valeur saisie.';
 
-            // La regex vérifie le nom du fichier. Sa taille se lit en octets.
+            let value = field.value.trim();
+            if (field.type === 'file' && field.files.length > 0) {
+                value = field.files[0].name;
+            }
+
+            const isValid = pattern
+                && value !== ''
+                && pattern.test(value);
+
+            let error = '';
             if (field.type === 'file') {
+                const file = field.files[0];
+                const message = form.querySelector('#messageFichier');
+
+                // La taille se vérifie en octets, séparément de l’extension.
                 if (!file) {
                     error = 'Sélectionnez un fichier.';
                 } else if (file.size > 2000000) {
@@ -31,14 +40,23 @@ document.querySelectorAll('[data-profile-validation]').forEach(form => {
                     error = 'Choisissez un fichier PDF, PNG ou JPG.';
                 }
 
-                const message = form.querySelector('#messageFichier');
-                message.textContent = file ? error || 'Fichier sélectionné : ' + file.name : '';
-                message.classList.toggle('text-danger', Boolean(file && error));
+                message.textContent = '';
+                message.classList.remove('text-danger');
+                if (file && error) {
+                    message.textContent = error;
+                    message.classList.add('text-danger');
+                } else if (file) {
+                    message.textContent = 'Fichier sélectionné : ' + file.name;
+                }
+            } else if (!isValid) {
+                error = 'Vérifiez la valeur saisie.';
             }
 
             field.setCustomValidity(error);
-            field.setAttribute('aria-invalid', String(Boolean(error)));
-            if (error) formIsValid = false;
+            field.setAttribute('aria-invalid', String(error !== ''));
+            if (error !== '') {
+                formIsValid = false;
+            }
         });
 
         // Une seule case cochée suffit pour tout le groupe.
